@@ -129,7 +129,7 @@ describe('Timeline Search', () => {
     const expectedOrderForCdsFinalisation = [
       'CDS finalisation',
       'CDS to BTMS',
-      'CDS status',
+      'Status',
       'Finalised - Released',
       'Version',
       '3',
@@ -139,7 +139,7 @@ describe('Timeline Search', () => {
     const expectedOrderForBtmsTrader = [
       'BTMS decision',
       'BTMS to CDS',
-      'CDS status',
+      'Status',
       'In progress - Awaiting trader',
       'Decision number',
       '1',
@@ -151,7 +151,7 @@ describe('Timeline Search', () => {
     const expectedOrderForBtmsCds = [
       'BTMS decision',
       'BTMS to CDS',
-      'CDS status',
+      'Status',
       'In progress - Awaiting CDS',
       'Decision number',
       '2',
@@ -223,7 +223,7 @@ describe('Timeline Search', () => {
     const expectedOrderForBtmsTrader = [
       'BTMS decision',
       'BTMS to CDS',
-      'CDS status',
+      'Status',
       'In progress - Awaiting trader',
       'Decision number',
       '1',
@@ -235,7 +235,7 @@ describe('Timeline Search', () => {
     const expectedOrderForBtmsIpaffs = [
       'BTMS decision',
       'BTMS to CDS',
-      'CDS status',
+      'Status',
       'In progress - Awaiting IPAFFS',
       'Decision number',
       '2',
