@@ -92,6 +92,9 @@ class SearchResultsPage extends Page {
   }
 
   async getCdsStatus() {
+    await this.waitForResultsPage()
+    await this.customsDeclarationSummary.waitForDisplayed({ timeout: 10000 })
+
     const tags = await this.cdsStatusTagCandidates
     for (const tag of tags) {
       if (await tag.isExisting()) {

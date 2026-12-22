@@ -166,7 +166,9 @@ describe('Search page', () => {
     ).toEqual([trn2, trn].sort())
   })
 
-  it('should display correct linked customs declaration details for a valid GMR', async () => {
+  it('should display linked customs declaration details and navigate to the first declaration', async () => {
+    await SearchPage.clickNavSearchLink()
+    await SearchPage.search(gmrId)
     const mrnData = await GmrSearchResultsPage.getLinkedMrnData()
     const expectedRows = [
       {
@@ -187,9 +189,6 @@ describe('Search page', () => {
       expect(actual.cdsStatus).toBe(exp.cdsStatus)
       expect(actual.btmsDecision).toBe(exp.btmsDecision)
     })
-  })
-
-  it('should navigate to the correct customs declaration when clicking a linked MRN from GMR page', async () => {
     await SearchPage.clickNavSearchLink()
     await SearchPage.search(gmrId)
     await GmrSearchResultsPage.clickFirstLinkedMrn()

@@ -43,6 +43,13 @@ class GmrSearchResultsPage extends Page {
   }
 
   async getDisplayedGmr() {
+    await browser.waitUntil(
+      async () => (await browser.getUrl()).includes('/gmr-search-result'),
+      {
+        timeout: 10000,
+        timeoutMsg: 'Did not navigate to the GMR search results page'
+      }
+    )
     return this.getTextFrom(this.headingElement)
   }
 
