@@ -22,62 +22,49 @@ describe('Reporting page', () => {
     )
   })
 
-  it('Should be able to use Todays filter and see time period updated', async () => {
-    await ReportingPage.todayFilter()
-    const currentDate = new Date()
-    const day = String(currentDate.getDate())
-    const month = currentDate.toLocaleString('default', { month: 'long' })
-    const year = currentDate.getFullYear()
-    const expectedReportPeriod = `${day} ${month} ${year} at 00:00 to ${day} ${month} ${year} at`
-    expect(await ReportingPage.filterResult()).toContain(expectedReportPeriod)
-  })
+  const filters = [
+    {
+      name: 'Todays',
+      apply: () => ReportingPage.todayFilter(),
+      startDaysAgo: 0,
+      endDaysAgo: 0,
+      endTime: ''
+    },
+    {
+      name: 'Yesterday',
+      apply: () => ReportingPage.yesterdayFilter(),
+      startDaysAgo: 1,
+      endDaysAgo: 1,
+      endTime: ' 23:59'
+    },
+    {
+      name: 'Last Week',
+      apply: () => ReportingPage.lastWeekFilter(),
+      startDaysAgo: 6,
+      endDaysAgo: 0,
+      endTime: ' '
+    },
+    {
+      name: 'Last Month',
+      apply: () => ReportingPage.lastMonthFilter(),
+      startDaysAgo: 29,
+      endDaysAgo: 0,
+      endTime: ' '
+    }
+  ]
 
-  it('Should be able to use Yesterday filter and see time period updated', async () => {
-    const yesterdayDate = new Date(new Date().setDate(new Date().getDate() - 1))
-    const yesterdayDay = String(yesterdayDate.getDate())
-    const yesterdayMonth = yesterdayDate.toLocaleString('default', {
-      month: 'long'
+  filters.forEach(({ name, apply, startDaysAgo, endDaysAgo, endTime }) => {
+    it(`Should be able to use ${name} filter and see time period updated`, async () => {
+      await apply()
+      const currentDate = new Date()
+      const dateDaysAgo = (days) => {
+        const date = new Date(currentDate)
+        date.setDate(date.getDate() - days)
+        return `${date.getDate()} ${date.toLocaleString('default', { month: 'long' })} ${date.getFullYear()}`
+      }
+      const expectedReportPeriod = `${dateDaysAgo(startDaysAgo)} at 00:00 to ${dateDaysAgo(endDaysAgo)} at${endTime}`
+      expect(await ReportingPage.filterResult()).toContain(expectedReportPeriod)
     })
-    const yesterdayYear = yesterdayDate.getFullYear()
-
-    const expectedReportPeriod = `${yesterdayDay} ${yesterdayMonth} ${yesterdayYear} at 00:00 to ${yesterdayDay} ${yesterdayMonth} ${yesterdayYear} at 23:59`
-    await ReportingPage.yesterdayFilter()
-    expect(await ReportingPage.filterResult()).toContain(expectedReportPeriod)
-  })
-
-  it('Should be able to use Last Week filter and see time period updated', async () => {
-    const currentDate = new Date()
-    const day = String(currentDate.getDate())
-    const month = currentDate.toLocaleString('default', { month: 'long' })
-    const year = currentDate.getFullYear()
-    const lastWeekDate = new Date(new Date().setDate(currentDate.getDate() - 6))
-    const lastWeekDay = String(lastWeekDate.getDate())
-    const lastWeekMonth = lastWeekDate.toLocaleString('default', {
-      month: 'long'
-    })
-    const lastWeekYear = lastWeekDate.getFullYear()
-
-    const expectedReportPeriod = `${lastWeekDay} ${lastWeekMonth} ${lastWeekYear} at 00:00 to ${day} ${month} ${year} at `
-    await ReportingPage.lastWeekFilter()
-    expect(await ReportingPage.filterResult()).toContain(expectedReportPeriod)
-  })
-
-  it('Should be able to use Last Month filter and see time period updated', async () => {
-    await ReportingPage.lastMonthFilter()
-    const currentDate = new Date()
-    const day = String(currentDate.getDate())
-    const month = currentDate.toLocaleString('default', { month: 'long' })
-    const year = currentDate.getFullYear()
-    const lastMonthDate = new Date(
-      new Date().setDate(currentDate.getDate() - 29)
-    )
-    const lastMonthDay = String(lastMonthDate.getDate())
-    const lastMonthMonth = lastMonthDate.toLocaleString('default', {
-      month: 'long'
-    })
-    const lastMonthYear = lastMonthDate.getFullYear()
-    const expectedReportPeriod = `${lastMonthDay} ${lastMonthMonth} ${lastMonthYear} at 00:00 to ${day} ${month} ${year} at `
-    expect(await ReportingPage.filterResult()).toContain(expectedReportPeriod)
   })
 
   it('Should be able to see all Summary sections under Summary tab', async () => {
