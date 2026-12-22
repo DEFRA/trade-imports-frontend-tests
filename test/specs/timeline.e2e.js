@@ -8,6 +8,10 @@ import { sendCdsMessageFromFile } from '../utils/soapMessageHandler.js'
 import { sendIpaffMessageFromFile } from '../utils/ipaffsMessageHandler.js'
 import { processorPostMatchedGmrFromFile } from '../utils/processorClient.js'
 import {
+  dataApiClientGetRelatedDeclarations,
+  dataApiClientGetResourceEvents
+} from '../utils/dataApiClient.js'
+import {
   generateMrn,
   generateGmr,
   generateChed,
@@ -27,41 +31,73 @@ describe('Timeline Search', () => {
   let dropdownChed
 
   before(async () => {
-    const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
     ched = await generateChed()
     dropdownChed = await generateChed()
     await sendCdsMessageFromFile('../data/timeline/1-cr-btms-error.xml', {
       mrn,
       correlationId
     })
-    await pause(2000)
+    await waitForTimelineEvent(
+      mrn,
+      'BTMS processing error',
+      (event, resource) =>
+        event.resourceType === 'ProcessingError' &&
+        resource.processingErrors?.some(
+          (error) =>
+            error.sourceExternalCorrelationId === correlationId &&
+            error.errors?.some((detail) => detail.code === 'ALVSVAL318')
+        )
+    )
     await sendCdsMessageFromFile('../data/timeline/2-cr.xml', {
       mrn,
       ched: convertChedForIpaff(ched),
       correlationId: generateCorrelationId()
     })
-    await pause(2000)
+    await waitForDecision(mrn, 1)
     await sendIpaffMessageFromFile('../data/timeline/3-ched-valid.json', {
       ched
     })
-    await pause(2000)
+    await waitForTimelineEvent(
+      ched,
+      'validated IPAFFS notification',
+      (event, resource) =>
+        event.resourceType === 'ImportPreNotification' &&
+        resource.importPreNotification?.status === 'VALIDATED' &&
+        resource.importPreNotification?.decisionDate != null
+    )
+    await waitForDecision(mrn, 2)
     await sendCdsMessageFromFile(
       '../data/timeline/4-released-final.xml',
       { mrn, correlationId: generateCorrelationId() },
       true
     )
-    await pause(2000)
+    await waitForTimelineEvent(
+      mrn,
+      'CDS finalisation',
+      (event, resource) =>
+        event.subResourceType === 'Finalisation' &&
+        resource.finalisation?.externalVersion === 3
+    )
     await sendCdsMessageFromFile(
       '../data/timeline/5-cr-cds-error.xml',
       { mrn, correlationId: generateCorrelationId() },
       false,
       true
     )
-    await pause(2000)
+    await waitForTimelineEvent(
+      mrn,
+      'CDS processing error',
+      (event, resource) =>
+        event.subResourceType === 'ExternalError' &&
+        resource.externalErrors?.some((error) =>
+          error.errors?.some((detail) => detail.code === 'HMRCVAL101')
+        )
+    )
     await sendIpaffMessageFromFile('../data/timeline/6-ched-valid.json', {
       ched
     })
-    await pause(2000)
+    // This older notification is discarded without creating a resource event.
+    await new Promise((resolve) => setTimeout(resolve, 2000))
 
     await sendCdsMessageFromFile('../data/gmr/clearance-gmr.xml', {
       mrn: dropdownMrn,
@@ -78,15 +114,44 @@ describe('Timeline Search', () => {
       ched: dropdownChed,
       correlationId: generateCorrelationId()
     })
+    await Promise.all(
+      [dropdownMrn, dropdownMrn2, dropdownMrn3].map((id) =>
+        waitForDecision(id, 1)
+      )
+    )
     await sendIpaffMessageFromFile('../data/gmr/ipaff-gmr.json', {
       ched: dropdownChed
     })
+    await waitForTimelineEvent(
+      dropdownChed,
+      'submitted IPAFFS notification',
+      (event, resource) =>
+        event.resourceType === 'ImportPreNotification' &&
+        resource.importPreNotification?.status === 'SUBMITTED'
+    )
+    await waitForDecision(dropdownMrn, 2)
     await processorPostMatchedGmrFromFile('../data/gmr/gmr.json', {
       gmrId: dropdownGmr,
       customs: [dropdownMrn],
       transits: [generateMrn()]
     })
-    await pause(2000)
+    await waitForData(
+      `linked declarations and GMR for ${dropdownMrn}`,
+      () => dataApiClientGetRelatedDeclarations(dropdownMrn),
+      (related) =>
+        [dropdownMrn, dropdownMrn2, dropdownMrn3].every((id) =>
+          related.customsDeclarations?.some(
+            (declaration) => declaration.movementReferenceNumber === id
+          )
+        ) &&
+        related.importPreNotifications?.some(
+          (notification) =>
+            notification.importPreNotification?.referenceNumber === dropdownChed
+        ) &&
+        related.goodsVehicleMovements?.some(
+          (movement) => movement.gmr?.id === dropdownGmr
+        )
+    )
 
     await HomePage.open()
     if (!(await SearchPage.sessionActive())) {
@@ -322,6 +387,36 @@ describe('Timeline Search', () => {
     )
   })
 })
+
+async function waitForData(description, getData, isReady) {
+  const timeoutMs = 20000
+  const deadline = Date.now() + timeoutMs
+  do {
+    if (isReady(await getData())) return
+    await new Promise((resolve) => setTimeout(resolve, 200))
+  } while (Date.now() < deadline)
+  throw new Error(`Timed out waiting for ${description} after ${timeoutMs}ms`)
+}
+
+async function waitForTimelineEvent(resourceId, description, matches) {
+  await waitForData(
+    `${description} for ${resourceId}`,
+    () => dataApiClientGetResourceEvents(resourceId),
+    (events) =>
+      events.some((event) => matches(event, JSON.parse(event.message).resource))
+  )
+}
+
+async function waitForDecision(mrn, decisionNumber) {
+  await waitForTimelineEvent(
+    mrn,
+    `BTMS decision ${decisionNumber}`,
+    (event, resource) =>
+      event.subResourceType === 'ClearanceDecision' &&
+      resource.clearanceDecision?.externalVersionNumber === 3 &&
+      resource.clearanceDecision?.decisionNumber === decisionNumber
+  )
+}
 
 function expectConsecutiveSubsequence(arr, subseq) {
   for (let i = 0; i <= arr.length - subseq.length; i++) {

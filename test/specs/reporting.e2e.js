@@ -375,6 +375,12 @@ describe('Reporting page', () => {
     const endLong = toLongDate(end)
     await ReportingPage.setDateRange(startInput, endInput)
 
+    await expect(ReportingPage.filterResultText).toHaveText(startLong, {
+      containing: true
+    })
+    await expect(ReportingPage.filterResultText).toHaveText(endLong, {
+      containing: true
+    })
     const headingText = await ReportingPage.filterResult()
     const normalised = headingText.replace(/\s+/g, ' ').trim()
     expect(normalised).toContain('Showing results from')
