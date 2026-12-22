@@ -169,6 +169,9 @@ describe('Search page', () => {
   it('should display linked customs declaration details and navigate to the first declaration', async () => {
     await SearchPage.clickNavSearchLink()
     await SearchPage.search(gmrId)
+    expect(await GmrSearchResultsPage.getDisplayedGmr()).toBe(
+      `Showing result for\n${gmrId}`
+    )
     const mrnData = await GmrSearchResultsPage.getLinkedMrnData()
     const expectedRows = [
       {

@@ -1,3 +1,4 @@
+import { expect } from '@wdio/globals'
 import {
   initialiseAccessibilityChecking,
   analyseAccessibility,
@@ -17,6 +18,7 @@ import {
 
 import HomePage from 'page-objects/home.page.js'
 import SearchPage from 'page-objects/search.page.js'
+import VrnTrnSearchResultsPage from '../page-objects/vrn-trn-search-results-page.js'
 
 describe('Accessibility Testing for VRN and TRN Page', () => {
   const vrn = generateVrn()
@@ -54,9 +56,12 @@ describe('Accessibility Testing for VRN and TRN Page', () => {
       await HomePage.loginRegisteredUser()
     }
   })
-  it('Should check GMR page for accessibility issues', async () => {
+  it('Should check VRN search results for accessibility issues', async () => {
     await SearchPage.open()
     await SearchPage.search(vrn)
+    expect(await VrnTrnSearchResultsPage.getResultText()).toBe(
+      `Showing result for\n${vrn}`
+    )
     await analyseAccessibility()
   })
   after(async () => {
