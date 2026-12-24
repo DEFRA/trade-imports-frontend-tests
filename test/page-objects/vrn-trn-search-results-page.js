@@ -24,6 +24,16 @@ class VrnTrnSearchResultsPage extends Page {
   }
 
   async getResultText() {
+    await browser.waitUntil(
+      async () =>
+        (await this.resultTextElement.getText()).startsWith(
+          'Showing result for'
+        ),
+      {
+        timeout: 10000,
+        timeoutMsg: 'Did not navigate to the VRN/TRN search results page'
+      }
+    )
     return await this.getTextFrom(this.resultTextElement)
   }
 
