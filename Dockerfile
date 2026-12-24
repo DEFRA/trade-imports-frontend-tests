@@ -16,15 +16,16 @@ RUN apk update && \
 # Both npm installations use the versions pinned in PACKAGES for
 # brace-expansion, tar, undici, ip-address, postcss-selector-parser,
 # glob and minimatch.
-# glob 14.0.2 fixes CVE-2026-118773 and requires path-scurry 3.
-# minimatch 11.0.1 fixes CVE-2026-118764 and requires
+# glob 14.0.6 fixes CVE-2026-137196 and CVE-2026-144291 and requires path-scurry 3.
+# minimatch 11.0.10 fixes CVE-2026-140008, CVE-2026-140006 and CVE-2026-141514 and requires
 # @isaacs/nonrecursive-glob-match. Both dependencies are bundled alongside
 # the patched packages so npm can load them at runtime.
 RUN set -e; \
     npm install -g npm@12.2.0; \
     PATCH_DIR=$(mktemp -d); \
-    PACKAGES='brace-expansion@5.0.12 tar@7.5.22 undici@6.29.1 ip-address@10.7.4 postcss-selector-parser@7.1.6 \
-      glob@14.0.2 minimatch@11.0.1 path-scurry@3.0.0 @isaacs/nonrecursive-glob-match@1.0.1'; \
+    PACKAGES='brace-expansion@5.0.12 tar@7.5.24 undici@6.29.1 ip-address@10.7.4 postcss-selector-parser@7.1.8 \
+      glob@14.0.6 minimatch@11.0.10 http-cache-semantics@4.3.0 semver@7.8.6 \
+      path-scurry@3.0.0 @isaacs/nonrecursive-glob-match@1.0.1'; \
     for spec in $PACKAGES; do \
       package=${spec%@*}; \
       archive=$(npm pack --silent --pack-destination "$PATCH_DIR" "$spec"); \
