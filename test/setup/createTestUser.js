@@ -1,8 +1,23 @@
 import HomePage from '../page-objects/home.page.js'
-import { $ } from '@wdio/globals'
+import { browser, $ } from '@wdio/globals'
+
+// Formatted as YYYYDDMMHHmm
+function timestamp(date = new Date()) {
+  const pad = (value) => String(value).padStart(2, '0')
+
+  return [
+    date.getFullYear(),
+    pad(date.getDate()),
+    pad(date.getMonth() + 1),
+    pad(date.getHours()),
+    pad(date.getMinutes())
+  ].join('')
+}
+
+export const testEmail = `front-end-tests-${timestamp()}@example.com`
 
 const testUser = {
-  email: 'front-end-tests@example.com',
+  email: testEmail,
   firstName: 'fName',
   lastName: 'lName',
   enrolmentCount: '1',
@@ -13,14 +28,19 @@ const testUser = {
 }
 
 export async function ensureTestUserExists() {
-  const emailRow = await HomePage.signInBasedOnTestEmail
-  const exists = await emailRow.isExisting()
+  await browser.waitUntil(
+    async () =>
+      (await $('#email').isExisting()) ||
+      (await $(
+        'a.govuk-link[href="/cdp-defra-id-stub/register"]'
+      ).isExisting()),
+    {
+      timeout: 10000,
+      timeoutMsg: 'Defra ID stub login or registration page did not load'
+    }
+  )
 
-  // Check if the page is already at the registration form (no users exist)
-  const emailInput = await $('#email')
-  const registrationFormVisible = await emailInput.isExisting()
-
-  if (!exists || registrationFormVisible) {
+  if (!(await HomePage.signInBasedOnTestEmail.isExisting())) {
     await createTestUser(testUser)
   }
 }
