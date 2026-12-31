@@ -47,12 +47,3 @@ export async function dataApiClientGetRelatedDeclarations(mrn) {
 
   return resp.json()
 }
-
-export async function dataApiClientGetResourceEvents(resourceId) {
-  const resp = await dataApiClientRequest(
-    `${dataApiBaseUrl}/resource-events/${encodeURIComponent(resourceId)}`,
-    { method: 'GET' }
-  )
-
-  return resp.json()
-}

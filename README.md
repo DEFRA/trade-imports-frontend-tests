@@ -40,6 +40,11 @@ npm install
 ```
 
 Copy `.env.example` to `.env` and fill out the configuration for each value inside your copied `.env`.
+Local `.env` files are excluded from Docker images; provide container configuration
+through environment variables instead.
+
+The `domutils` compatibility patch restores legacy exports needed by Cheerio.
+Run `npm run test:dom-compat` after updating DOM dependencies or the patch.
 
 ### Running local tests
 
@@ -79,6 +84,8 @@ Tests are run from the CDP-Portal under the Test Suites section. Before any chan
 You can check the progress of the build under the actions section of this repository. Builds typically take around 1-2 minutes.
 
 The results of the test run are made available in the portal.
+The image supports `npm run` scripts, but not `npm init` or installing packages
+after the image is built because of its patched npm dependencies.
 
 ## Requirements of CDP Environment Tests
 

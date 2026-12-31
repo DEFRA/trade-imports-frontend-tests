@@ -9,35 +9,27 @@ RUN apk update && \
     apk add --no-cache \
     openjdk17-jre-headless \
     curl \
-    aws-cli
+    aws-cli \
+    'sqlite-libs>=3.54.1-r2'
 
-RUN npm install -g npm@12.2.0
+RUN npm install -g npm@12.2.3
 
 WORKDIR /app
 
 COPY ["package.json", "package-lock.json", "./"]
+COPY patches ./patches
 # esbuild has multiple vulnerabilities, unfixed
-RUN npm install --omit=optional && \
+RUN npm ci --omit=optional && \
    rm -f node_modules/esbuild/bin/esbuild && \
    rm -f node_modules/esbuild/lib/downloaded-* && \
    rm -rf node_modules/@esbuild
 
-# The image contains two npm installations. Trivy scans the dependencies
-# bundled with both, and package.json overrides only apply to the project.
-# Both npm installations use the versions pinned in PACKAGES for
-# brace-expansion, tar, undici, ip-address, postcss-selector-parser,
-# glob and minimatch.
-# This runs after the project's npm install, which fails if npm is patched to tar 8 first.
-# glob 14.0.6 fixes CVE-2026-137196 and CVE-2026-144291 and requires path-scurry 3.
-# minimatch 11.0.25 fixes CVE-2026-162207 and requires
-# @isaacs/nonrecursive-glob-match. Both dependencies are bundled alongside
-# the patched packages so npm can load them at runtime.
-# promzard is removed as CVE-2026-127109 has no fix. Only `npm init` uses it.
+# Patch both bundled npm installations after npm ci: npm cannot install
+# packages with tar 8. promzard has no fix and is only needed by npm init.
 RUN set -e; \
     PATCH_DIR=$(mktemp -d); \
-    PACKAGES='brace-expansion@5.1.6 tar@8.2.2 undici@6.29.1 ip-address@10.7.4 postcss-selector-parser@7.1.8 \
-      glob@14.0.6 minimatch@11.0.25 http-cache-semantics@4.3.0 semver@7.8.6 \
-      path-scurry@3.0.0 @isaacs/nonrecursive-glob-match@1.1.14'; \
+    PACKAGES='brace-expansion@5.0.12 tar@8.2.3 undici@6.29.1 ip-address@10.7.4 postcss-selector-parser@7.2.1 \
+      glob@15.0.20 minimatch@11.0.31 path-scurry@4.1.8 @isaacs/nonrecursive-glob-match@1.1.14 semver@7.8.6'; \
     for spec in $PACKAGES; do \
       package=${spec%@*}; \
       archive=$(npm pack --silent --pack-destination "$PATCH_DIR" "$spec"); \

@@ -17,13 +17,6 @@ describe('Page Redirection', () => {
   const mrn = generateMrn()
   const gmrId = generateGmr()
 
-  const signOutIfActive = async () => {
-    await HomePage.open()
-    if (await SearchPage.sessionActive()) {
-      await SearchPage.signout()
-    }
-  }
-
   before(async () => {
     await sendCdsMessageFromFile('../data/search/cds.xml', {
       mrn,
@@ -35,10 +28,18 @@ describe('Page Redirection', () => {
       transits: [generateMrn()]
     })
 
-    await signOutIfActive()
+    await HomePage.open()
+    if (await SearchPage.sessionActive()) {
+      await SearchPage.signout()
+    }
   })
 
-  afterEach(signOutIfActive)
+  afterEach(async () => {
+    await HomePage.open()
+    if (await SearchPage.sessionActive()) {
+      await SearchPage.signout()
+    }
+  })
 
   it('Should get redirected when going to the Search Page without logging in', async () => {
     await HomePage.openPage('/search')
@@ -158,7 +159,7 @@ describe('Page Redirection', () => {
     )
   })
 
-  it('Should get redirected when trying to download manual release and no match reports', async () => {
+  it('Should get redirected when trying to download a manual release report', async () => {
     await HomePage.openPage(
       '/reporting/manual-releases.csv?startDate=24%2F3%2F2026&endDate=24%2F3%2F2026'
     )
@@ -170,7 +171,9 @@ describe('Page Redirection', () => {
       '/reporting/manual-releases.csv?startDate=24%2F3%2F2026&endDate=24%2F3%2F2026'
     )
     expect(await HomePage.isGatewayRadioButtonVisibleWithoutCheck()).toBe(false)
-    await signOutIfActive()
+  })
+
+  it('Should get redirected when trying to download a no match report', async () => {
     await HomePage.openPage(
       '/reporting/no-matches.csv?startDate=24%2F3%2F2026&endDate=24%2F3%2F2026'
     )
