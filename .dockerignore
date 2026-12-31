@@ -4,3 +4,6 @@ Dockerfile
 .github
 .husky
 FAILED
+.env
+.env.*
+!.env.example

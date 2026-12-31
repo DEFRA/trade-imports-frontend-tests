@@ -25,6 +25,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: npm run test:dom-compat
       - name: Audit dependencies
         # critical (not high): extract-zip has a known HIGH advisory with no fixed release,
         # which would fail a high-level gate indefinitely until upstream patches it.
