@@ -1,6 +1,6 @@
 import { Page } from './page.js'
 import { $ } from '@wdio/globals'
-import { ensureTestUserExists, testEmail } from '../setup/createTestUser.js'
+import { ensureTestUserExists } from '../setup/createTestUser.js'
 
 class HomePage extends Page {
   open() {
@@ -20,7 +20,7 @@ class HomePage extends Page {
   }
 
   get signInBasedOnTestEmail() {
-    return $(`//tr[th[text()="${testEmail}"]]//td//a`)
+    return $('//tr[th[text()="front-end-tests@example.com"]]//td//a')
   }
 
   async openPage(path) {
